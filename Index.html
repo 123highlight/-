@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>道家内炼心法：精气神转化仪表盘</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        /* Custom Font for a Zen/Traditional feel */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;500&display=swap');
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #f5f5f0; /* Stone-50 equivalent */
+            color: #292524; /* Stone-800 */
+        }
+
+        h1, h2, h3, .serif-font {
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        /* Chart Container Styling - MANDATORY */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px; /* Constraint */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Interactive Elements styling */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .active-tab {
+            border-bottom: 2px solid #b45309; /* Amber-700 */
+            color: #b45309;
+            font-weight: bold;
+        }
+
+        .inactive-tab {
+            color: #78716c; /* Stone-500 */
+        }
+        .inactive-tab:hover {
+            color: #44403c; /* Stone-700 */
+        }
+
+        /* Visual representation of Fire/Water */
+        .element-block {
+            transition: all 0.5s ease-in-out;
+        }
+    </style>
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Amber/Cinnabar Accents for a Daoist aesthetic -->
+    <!-- Application Structure Plan: 
+         1. Header: Title and Core Philosophy (Intro).
+         2. Three Stages of Abstinence (Tabbed Interface): Explains Jing/Qi/Shen management interactively.
+         3. The Energy Economy (Interactive Chart): Visualizes how daily habits (eating, talking) consume Qi.
+         4. Breath & Temperature (Simulator): A toggle between "Sickness" (Fire up/Water down) and "Health" (Fire down/Water up), plus an immunity graph. 
+         5. Self-Cultivation Checklist: Actionable takeaways.
+         This structure moves from Theory (Abstinence) to Mechanism (Qi Consumption) to Physiology (Temperature), ending with Practice.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Abstinence Tabs: Goal -> Educate on the 3 levels. Method -> Dynamic text/cards. Justification -> Clean separation of complex concepts.
+         2. Qi Consumption Chart: Goal -> Show energy drain. Method -> Chart.js Doughnut. Interaction -> Sliders to simulate 'Heavy Meal' or 'Emotional Outburst'.
+         3. Immunity Curve: Goal -> Show the 37.1C vs 36C relationship. Method -> Plotly Line Chart.
+         4. Fire/Water Visualization: Goal -> Explain 'Qi Descend/Water Ascend'. Method -> CSS Flexbox animation.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-[#f5f5f0] min-h-screen flex flex-col items-center py-8 px-4">
+
+    <!-- Main Container -->
+    <main class="w-full max-w-5xl bg-white shadow-xl rounded-sm overflow-hidden border-t-4 border-amber-800">
+        
+        <!-- Header -->
+        <header class="p-8 text-center border-b border-stone-200 bg-stone-50">
+            <h1 class="text-3xl md:text-4xl font-bold text-stone-800 mb-2">道家内炼心法：精气神转化</h1>
+            <p class="text-stone-600 italic serif-font text-lg">"顺成人，逆成仙，玄妙就在颠倒间"</p>
+        </header>
+
+        <!-- Intro Section -->
+        <section class="p-6 md:p-8 bg-white">
+            <h2 class="text-2xl font-bold text-amber-900 mb-4 border-l-4 border-amber-700 pl-3">心法总纲</h2>
+            <p class="text-stone-700 leading-relaxed mb-4">
+                本应用旨在解构道家内炼的核心逻辑。内炼不仅仅是打坐，而是对人体能量（精、气、神）的精细化管理。
+                通过**节欲**（开源节流）、**养气**（能量转化）与**调温**（环境优化），实现身心的回归与升华。
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                <div class="bg-stone-50 p-4 rounded border border-stone-200 text-center">
+                    <div class="text-2xl font-bold text-amber-800 mb-1">精</div>
+                    <div class="text-sm text-stone-500">生命基石 (Jing)</div>
+                </div>
+                <div class="bg-stone-50 p-4 rounded border border-stone-200 text-center">
+                    <div class="text-2xl font-bold text-amber-800 mb-1">气</div>
+                    <div class="text-sm text-stone-500">能量动力 (Qi)</div>
+                </div>
+                <div class="bg-stone-50 p-4 rounded border border-stone-200 text-center">
+                    <div class="text-2xl font-bold text-amber-800 mb-1">神</div>
+                    <div class="text-sm text-stone-500">精神主宰 (Shen)</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 1: Three Stages of Abstinence -->
+        <section class="p-6 md:p-8 border-t border-stone-100">
+            <h2 class="text-2xl font-bold text-amber-900 mb-2 border-l-4 border-amber-700 pl-3">第一章：节欲的三重境界</h2>
+            <p class="text-stone-600 mb-6 text-sm">古人所谓的“节欲”不仅是戒色，而是一个从精神到肉体的系统工程。点击下方标签探索不同层面的修炼。</p>
+
+            <!-- Tabs -->
+            <div class="flex border-b border-stone-200 mb-6">
+                <button onclick="switchTab('spirit')" id="tab-spirit" class="flex-1 py-3 text-center active-tab transition-colors duration-200">节情志 (养神)</button>
+                <button onclick="switchTab('food')" id="tab-food" class="flex-1 py-3 text-center inactive-tab transition-colors duration-200">节食欲 (养气)</button>
+                <button onclick="switchTab('sex')" id="tab-sex" class="flex-1 py-3 text-center inactive-tab transition-colors duration-200">节情欲 (养精)</button>
+            </div>
+
+            <!-- Tab Content -->
+            <div id="content-spirit" class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center animate-fade-in">
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">养神：避免精神耗散</h3>
+                    <p class="text-stone-700 leading-relaxed mb-4">
+                        喜、怒、忧、思、悲、恐、惊，这七情过激都会严重消耗元神。
+                        <br><br>
+                        <strong>核心逻辑：</strong> 心不动，神不疲。保持心中清静，是养生的最高策。
+                    </p>
+                    <div class="bg-amber-50 p-3 rounded text-amber-900 text-sm">
+                        💡 <strong>生活建议：</strong> 减少不必要的情绪波动，过简单自然的生活。
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="spiritChart"></canvas>
+                </div>
+            </div>
+
+            <div id="content-food" class="hidden grid grid-cols-1 md:grid-cols-2 gap-8 items-center animate-fade-in">
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">养气：减少消化耗能</h3>
+                    <p class="text-stone-700 leading-relaxed mb-4">
+                        后天之精来自于水谷（食物）。食物必须经过“气化”才能被人体吸收。
+                        <br><br>
+                        <strong>核心逻辑：</strong> 消化过程本身是耗能的。吃得太多，身体需要调动大量的气去消化食物，导致人感到疲累、犯困。
+                    </p>
+                    <div class="bg-amber-50 p-3 rounded text-amber-900 text-sm">
+                        💡 <strong>生活建议：</strong> 少吃一口，精神一分。避免暴饮暴食伤气。
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="foodChart"></canvas>
+                </div>
+            </div>
+
+            <div id="content-sex" class="hidden grid grid-cols-1 md:grid-cols-2 gap-8 items-center animate-fade-in">
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-3">养精：还精入脑</h3>
+                    <p class="text-stone-700 leading-relaxed mb-4">
+                        精藏于肾，肾主骨，骨生髓，髓通脑。
+                        <br><br>
+                        <strong>顺成人：</strong> 顺从情欲泄精 -> 生殖后代。
+                        <br>
+                        <strong>逆成仙：</strong> 节制情欲 -> 精气回流 -> 补益脑髓。
+                        <br><br>
+                        纵欲会导致反应迟钝、记忆力下降，本质是“脑髓缺乏”。
+                    </p>
+                    <div class="bg-amber-50 p-3 rounded text-amber-900 text-sm">
+                        💡 <strong>自查：</strong> 记忆力差、注意力不集中 = 精不足（无料可化）或气不足（动力不够）。
+                    </div>
+                </div>
+                <!-- CSS Visual for Reverse Flow -->
+                <div class="h-64 bg-stone-100 rounded flex flex-col justify-between items-center p-4 relative border border-stone-200">
+                    <div class="w-full text-center font-bold text-stone-600">🧠 脑 (髓海)</div>
+                    <div class="flex-1 w-2 bg-stone-300 my-2 relative rounded overflow-hidden">
+                        <div id="essence-flow" class="absolute bottom-0 w-full bg-amber-500 transition-all duration-1000" style="height: 0%;"></div>
+                    </div>
+                    <div class="w-full text-center font-bold text-stone-600">💧 肾 (藏精)</div>
+                    
+                    <button id="reverse-flow-btn" class="absolute top-1/2 right-4 transform -translate-y-1/2 bg-stone-800 text-white px-3 py-1 rounded text-sm hover:bg-amber-700 transition">
+                        逆炼: 还精入脑
+                    </button>
+                    <div class="absolute top-1/2 left-4 transform -translate-y-1/2 text-xs text-stone-400">
+                        <span id="flow-status">顺行: 消耗</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Energy Management Simulator -->
+        <section class="p-6 md:p-8 bg-stone-50 border-t border-stone-200">
+            <h2 class="text-2xl font-bold text-amber-900 mb-2 border-l-4 border-amber-700 pl-3">第二章：养气之法与能量账本</h2>
+            <p class="text-stone-600 mb-6 text-sm">“气乱则精摇”。说话、吃饭、情绪都是耗气的行为。使用下方模拟器查看日常行为对“精气”存量的影响。</p>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Controls -->
+                <div class="space-y-6">
+                    <div class="bg-white p-5 rounded shadow-sm border border-stone-100">
+                        <label class="block text-stone-700 font-bold mb-2 flex justify-between">
+                            <span>🗣️ 说话频率 (Talking)</span>
+                            <span id="val-talk" class="text-amber-700">适中</span>
+                        </label>
+                        <input type="range" id="input-talk" min="1" max="10" value="5" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-amber-600">
+                        <p class="text-xs text-stone-500 mt-1">说话极耗中气，"开言神气散"。</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded shadow-sm border border-stone-100">
+                        <label class="block text-stone-700 font-bold mb-2 flex justify-between">
+                            <span>🍱 饮食分量 (Eating)</span>
+                            <span id="val-eat" class="text-amber-700">七分饱</span>
+                        </label>
+                        <input type="range" id="input-eat" min="1" max="10" value="5" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-amber-600">
+                        <p class="text-xs text-stone-500 mt-1">吃撑需要消耗大量能量去"气化"食物。</p>
+                    </div>
+
+                    <div class="bg-white p-5 rounded shadow-sm border border-stone-100">
+                        <label class="block text-stone-700 font-bold mb-2 flex justify-between">
+                            <span>🤬 情绪波动 (Emotion)</span>
+                            <span id="val-emo" class="text-amber-700">平稳</span>
+                        </label>
+                        <input type="range" id="input-emo" min="1" max="10" value="2" class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-amber-600">
+                        <p class="text-xs text-stone-500 mt-1">大喜大悲最耗元神。</p>
+                    </div>
+                </div>
+
+                <!-- Visualization -->
+                <div class="bg-white p-5 rounded shadow-sm border border-stone-100 flex flex-col items-center">
+                    <h3 class="text-lg font-bold text-stone-800 mb-4">今日元气剩余</h3>
+                    <div class="chart-container">
+                        <canvas id="energyChart"></canvas>
+                    </div>
+                    <div id="energy-advice" class="mt-4 text-center text-sm font-medium text-amber-800 bg-amber-50 px-4 py-2 rounded-full">
+                        状态良好：精气化生平衡。
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 bg-white p-4 rounded border-l-4 border-stone-400">
+                <h4 class="font-bold text-stone-800">养气转化秘诀：</h4>
+                <p class="text-stone-600 text-sm mt-1">适当的<strong>体力劳动</strong>可以促进“精化气”。如果不动，精无法转化为气，容易导致淤堵或欲火焚身；如果动太多则耗气。中庸之道是关键。</p>
+            </div>
+        </section>
+
+        <!-- Section 3: Breath and Temperature -->
+        <section class="p-6 md:p-8 bg-white border-t border-stone-200">
+            <h2 class="text-2xl font-bold text-amber-900 mb-2 border-l-4 border-amber-700 pl-3">第三章：呼吸与温度</h2>
+            <p class="text-stone-600 mb-6 text-sm">人体是一个热力学系统。健康的标志是“水火既济”，即热量在下，清凉在上。</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                <!-- Interactive Body State -->
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-stone-800">气机升降演示</h3>
+                        <button id="toggle-health" class="px-4 py-2 bg-stone-200 hover:bg-stone-300 rounded text-sm font-bold transition">
+                            切换状态: <span id="health-state-text">病态 (上焦下寒)</span>
+                        </button>
+                    </div>
+                    
+                    <div class="relative w-48 h-80 mx-auto bg-stone-100 rounded-3xl border-4 border-stone-300 overflow-hidden shadow-inner flex flex-col">
+                        <!-- Upper Jiao -->
+                        <div id="upper-body" class="flex-1 flex items-center justify-center transition-colors duration-700 bg-red-200 text-red-800">
+                            <span class="font-bold z-10">上焦</span>
+                        </div>
+                        <!-- Lower Jiao -->
+                        <div id="lower-body" class="flex-1 flex items-center justify-center transition-colors duration-700 bg-blue-200 text-blue-800">
+                            <span class="font-bold z-10">下焦</span>
+                        </div>
+
+                        <!-- Labels Overlay -->
+                        <div class="absolute inset-0 flex flex-col justify-between p-2 pointer-events-none">
+                            <div id="upper-label" class="text-xs text-center font-bold bg-white/80 rounded px-1 self-center mt-4">火气上头<br>(口干/眼干)</div>
+                            <div id="lower-label" class="text-xs text-center font-bold bg-white/80 rounded px-1 self-center mb-4">水寒于下<br>(脚冷/宫寒)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-center">
+                        <p class="text-sm text-stone-600 italic" id="meditation-instruction">
+                            调理心法：意守丹田，引火归元。让火下去温肾，水上来润喉。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Immunity Chart -->
+                <div>
+                    <h3 class="text-xl font-bold text-stone-800 mb-4">体温与免疫力关系</h3>
+                    <div class="chart-container">
+                        <div id="plotlyChart"></div>
+                    </div>
+                    <div class="mt-4 space-y-2 text-sm text-stone-700">
+                        <p>🔥 <strong>心脏很难得癌：</strong> 因为心脏是火脏，温度高。</p>
+                        <p>📈 <strong>37.1℃ 定律：</strong> 此时免疫力是 36℃ 时的 5 倍。</p>
+                        <ul class="list-disc pl-5 space-y-1 mt-2">
+                            <li class="text-red-700"><strong>忌：</strong> 晨起空腹吃凉、冷饮、湿发睡觉（伤阳气）。</li>
+                            <li class="text-green-700"><strong>宜：</strong> 晒背、泡脚、适当空腹（减少耗氧）。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="bg-stone-100 p-6 text-center text-stone-500 text-xs border-t border-stone-200">
+            <p>基于《道家心肾同修实操手册》生成 | 养心养肾，从手印锁气、动作导引、意念升降开始。</p>
+        </footer>
+
+    </main>
+
+    <script>
+        // --- DATA & STATE ---
+        const state = {
+            currentTab: 'spirit',
+            energy: {
+                talk: 5,
+                eat: 5,
+                emo: 2
+            },
+            isHealthy: false, // false = Sick (Fire up, Water down), true = Healthy (Fire down, Water up)
+            essenceLevel: 10 // For visual animation
+        };
+
+        // --- CHARTS INITIALIZATION ---
+        
+        // 1. Spirit Chart (Pie) - Visualizing Emotional Drain
+        const ctxSpirit = document.getElementById('spiritChart').getContext('2d');
+        const spiritChart = new Chart(ctxSpirit, {
+            type: 'pie',
+            data: {
+                labels: ['日常消耗 (Base)', '喜 (Joy)', '怒 (Anger)', '忧 (Worry)', '恐 (Fear)'],
+                datasets: [{
+                    data: [40, 10, 20, 15, 15],
+                    backgroundColor: ['#e7e5e4', '#fecaca', '#ef4444', '#fcd34d', '#3b82f6'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.raw + '% 耗神';
+                            }
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: '七情对元神的消耗分布'
+                    }
+                }
+            }
+        });
+
+        // 2. Food Chart (Bar) - Digestion Energy Cost
+        const ctxFood = document.getElementById('foodChart').getContext('2d');
+        const foodChart = new Chart(ctxFood, {
+            type: 'bar',
+            data: {
+                labels: ['空腹 (Fasting)', '七分饱 (70%)', '十分饱 (100%)', '暴饮暴食 (Overeat)'],
+                datasets: [{
+                    label: '消化耗气量 (Energy Cost)',
+                    data: [10, 30, 60, 95],
+                    backgroundColor: ['#bbf7d0', '#86efac', '#fca5a5', '#ef4444'],
+                    borderColor: '#78716c',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: '耗气指数 (0-100)' }
+                    }
+                },
+                plugins: {
+                    title: {
+                        display: true,
+                        text: '消化食物的能量成本'
+                    }
+                }
+            }
+        });
+
+        // 3. Energy Simulator Chart (Doughnut)
+        const ctxEnergy = document.getElementById('energyChart').getContext('2d');
+        const energyChart = new Chart(ctxEnergy, {
+            type: 'doughnut',
+            data: {
+                labels: ['剩余元气', '说话消耗', '消化消耗', '情绪消耗'],
+                datasets: [{
+                    data: [50, 20, 20, 10],
+                    backgroundColor: ['#d6d3d1', '#f59e0b', '#10b981', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // 4. Immunity Plotly Chart
+        const tempX = [35.5, 36.0, 36.5, 36.8, 37.1, 37.5];
+        const immunityY = [0.6, 1.0, 3.0, 4.0, 5.0, 5.2]; // Based on text: 37.1 is 5x of 36.0
+
+        const trace1 = {
+            x: tempX,
+            y: immunityY,
+            mode: 'lines+markers',
+            name: '免疫力倍数',
+            line: { shape: 'spline', color: '#b45309', width: 3 },
+            marker: { size: 8 }
+        };
+
+        const layout = {
+            title: '体温与免疫力关系',
+            xaxis: { title: '体温 (°C)', range: [35.5, 37.6] },
+            yaxis: { title: '相对免疫力强度 (基准36°C=1)', range: [0, 6] },
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            margin: { t: 40, r: 20, l: 40, b: 40 },
+            font: { family: 'Noto Sans SC' }
+        };
+        
+        // Wrap Plotly in a resize observer or simply call plot
+        Plotly.newPlot('plotlyChart', [trace1], layout, {responsive: true, displayModeBar: false});
+
+
+        // --- LOGIC FUNCTIONS ---
+
+        // Tab Switching
+        function switchTab(tabId) {
+            // Reset Styles
+            ['spirit', 'food', 'sex'].forEach(id => {
+                document.getElementById(`tab-${id}`).className = 'flex-1 py-3 text-center inactive-tab transition-colors duration-200';
+                document.getElementById(`content-${id}`).classList.add('hidden');
+            });
+
+            // Set Active
+            document.getElementById(`tab-${tabId}`).className = 'flex-1 py-3 text-center active-tab transition-colors duration-200';
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+            
+            // Resize charts if needed when tab becomes visible
+            if(tabId === 'spirit') spiritChart.resize();
+            if(tabId === 'food') foodChart.resize();
+        }
+
+        // Essence Flow Animation (Tab 3)
+        const reverseBtn = document.getElementById('reverse-flow-btn');
+        const flowBar = document.getElementById('essence-flow');
+        const flowStatus = document.getElementById('flow-status');
+        let isReversed = false;
+
+        reverseBtn.addEventListener('click', () => {
+            isReversed = !isReversed;
+            if (isReversed) {
+                // Reverse Flow: Kidney -> Brain
+                flowBar.style.top = 'auto';
+                flowBar.style.bottom = '0';
+                flowBar.style.height = '100%';
+                flowBar.classList.remove('bg-amber-500');
+                flowBar.classList.add('bg-blue-500'); // Jing is often associated with Water/Blue or Gold, using Blue for Kidney water ascending
+                flowStatus.innerText = "逆行: 还精入脑 (养生)";
+                reverseBtn.innerText = "恢复顺行";
+            } else {
+                // Normal Flow: Brain -> Kidney -> Out
+                flowBar.style.bottom = 'auto';
+                flowBar.style.top = '0';
+                flowBar.style.height = '10%';
+                flowBar.classList.remove('bg-blue-500');
+                flowBar.classList.add('bg-amber-500');
+                flowStatus.innerText = "顺行: 消耗 (生人)";
+                reverseBtn.innerText = "逆炼: 还精入脑";
+            }
+        });
+
+        // Energy Simulation Logic
+        function updateEnergy() {
+            // Get inputs
+            const talkVal = parseInt(document.getElementById('input-talk').value);
+            const eatVal = parseInt(document.getElementById('input-eat').value);
+            const emoVal = parseInt(document.getElementById('input-emo').value);
+
+            // Update Labels
+            const talkLabels = ['沉默', '少语', '适中', '话多', '喋喋不休'];
+            document.getElementById('val-talk').innerText = talkLabels[Math.floor((talkVal-1)/2.1)];
+            
+            const eatLabels = ['辟谷', '微饿', '七分', '饱腹', '撑'];
+            document.getElementById('val-eat').innerText = eatLabels[Math.floor((eatVal-1)/2.1)];
+
+            const emoLabels = ['禅定', '平静', '波动', '激动', '失控'];
+            document.getElementById('val-emo').innerText = emoLabels[Math.floor((emoVal-1)/2.1)];
+
+            // Calculate Drain
+            // Assume 100 total units
+            const talkDrain = talkVal * 2.5; // Max 25
+            const eatDrain = eatVal * 3;     // Max 30
+            const emoDrain = emoVal * 3.5;   // Max 35
+            const remaining = 100 - talkDrain - eatDrain - emoDrain;
+
+            // Update Chart
+            energyChart.data.datasets[0].data = [
+                Math.max(0, remaining), 
+                talkDrain, 
+                eatDrain, 
+                emoDrain
+            ];
+            energyChart.update();
+
+            // Advice
+            const adviceEl = document.getElementById('energy-advice');
+            if (remaining < 20) {
+                adviceEl.innerText = "警告：元气透支！请立刻止语、节食、静心。";
+                adviceEl.className = "mt-4 text-center text-sm font-medium text-red-800 bg-red-100 px-4 py-2 rounded-full";
+            } else if (remaining < 50) {
+                adviceEl.innerText = "注意：耗能较高，建议做升阳跳补充。";
+                adviceEl.className = "mt-4 text-center text-sm font-medium text-amber-800 bg-amber-50 px-4 py-2 rounded-full";
+            } else {
+                adviceEl.innerText = "状态良好：精气充足，继续保持。";
+                adviceEl.className = "mt-4 text-center text-sm font-medium text-green-800 bg-green-50 px-4 py-2 rounded-full";
+            }
+        }
+
+        ['input-talk', 'input-eat', 'input-emo'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateEnergy);
+        });
+        updateEnergy(); // Init
+
+        // Body State Toggle (Fire/Water)
+        const toggleHealthBtn = document.getElementById('toggle-health');
+        const upperBody = document.getElementById('upper-body');
+        const lowerBody = document.getElementById('lower-body');
+        const upperLabel = document.getElementById('upper-label');
+        const lowerLabel = document.getElementById('lower-label');
+        const stateText = document.getElementById('health-state-text');
+        const medInstruct = document.getElementById('meditation-instruction');
+
+        toggleHealthBtn.addEventListener('click', () => {
+            state.isHealthy = !state.isHealthy;
+
+            if (state.isHealthy) {
+                // Healthy: Fire Down, Water Up
+                upperBody.className = "flex-1 flex items-center justify-center transition-colors duration-700 bg-blue-200 text-blue-800"; // Water Up
+                lowerBody.className = "flex-1 flex items-center justify-center transition-colors duration-700 bg-red-200 text-red-800";   // Fire Down
+                
+                upperBody.innerHTML = '<span class="font-bold z-10">上焦 (润)</span>';
+                lowerBody.innerHTML = '<span class="font-bold z-10">下焦 (暖)</span>';
+
+                upperLabel.innerHTML = "水气上承<br>(口中生津)";
+                lowerLabel.innerHTML = "丹田温热<br>(肾阳充足)";
+                
+                stateText.innerText = "健康 (水火既济)";
+                toggleHealthBtn.classList.remove('bg-stone-200');
+                toggleHealthBtn.classList.add('bg-green-200', 'text-green-900');
+                medInstruct.innerText = "状态极佳：满面春风，气机流畅。";
+            } else {
+                // Sick: Fire Up, Water Down
+                upperBody.className = "flex-1 flex items-center justify-center transition-colors duration-700 bg-red-200 text-red-800"; // Fire Up
+                lowerBody.className = "flex-1 flex items-center justify-center transition-colors duration-700 bg-blue-200 text-blue-800"; // Water Down
+
+                upperBody.innerHTML = '<span class="font-bold z-10">上焦 (燥)</span>';
+                lowerBody.innerHTML = '<span class="font-bold z-10">下焦 (寒)</span>';
+
+                upperLabel.innerHTML = "火气上头<br>(口干/眼干)";
+                lowerLabel.innerHTML = "寒湿下注<br>(脚冷/宫寒)";
+
+                stateText.innerText = "病态 (火水未济)";
+                toggleHealthBtn.classList.remove('bg-green-200', 'text-green-900');
+                toggleHealthBtn.classList.add('bg-stone-200', 'text-stone-800');
+                medInstruct.innerText = "调理心法：意守丹田，引火归元。让火下去温肾，水上来润喉。";
+            }
+        });
+
+    </script>
+</body>
+</html>
